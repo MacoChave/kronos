@@ -7,13 +7,18 @@ import 'package:kronos/features/timer/domain/entities/timer_config.dart';
 
 class TimerController extends ChangeNotifier {
   final TimerConfig config;
-  final VibrationService _vibrationService = VibrationService();
-  final AudioService _audioService = AudioService();
+  final VibrationService _vibrationService;
+  final AudioService _audioService;
 
   late int remainingSeconds;
   Timer? _timer;
 
-  TimerController({required this.config}) {
+  TimerController({
+    required this.config,
+    AudioService? audioService,
+    VibrationService? vibrationService,
+  })  : _audioService = audioService ?? AudioService(),
+        _vibrationService = vibrationService ?? VibrationService() {
     _audioService.preload();
     resetTimer(playSound: false);
   }
@@ -49,9 +54,14 @@ class TimerController extends ChangeNotifier {
   }
 
   void _handleTimeEffects(int seconds) {
-    // Doble bip al llegar a 1:00 y a 0:30
-    if (seconds == 60 || seconds == 30) {
-      _audioService.playDoubleBeep();
+    // Bip al llegar a 1:00
+    if (seconds == 60) {
+      _audioService.playBeep(1.0);
+    }
+
+    // Bip simple al llegar a 0:30
+    if (seconds == 30) {
+      _audioService.playBeep(1.0);
     }
 
     // Vibración fuerte desde el segundo 30 hasta el 1, a intensidad máxima
@@ -64,9 +74,9 @@ class TimerController extends ChangeNotifier {
       _audioService.playBeep(1.0);
     }
 
-    // Doble bip al terminarse el tiempo
+    // Triple bip al terminarse el tiempo
     if (seconds == 0) {
-      _audioService.playDoubleBeep();
+      _audioService.playTripleBeep();
     }
   }
 
@@ -74,7 +84,7 @@ class TimerController extends ChangeNotifier {
   void dispose() {
     _timer?.cancel();
     _vibrationService.cancel();
-    _audioService.stop();
+    _audioService.dispose();
     super.dispose();
   }
 }
