@@ -57,7 +57,8 @@ class _NeuButtonCardState extends State<NeuButtonCard> {
                   ),
                 ],
         ),
-        child: Center(child: widget.child),
+        alignment: Alignment.center,
+        child: widget.child,
       ),
     );
   }

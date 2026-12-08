@@ -1,8 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
-import 'package:kronos/core/widgets/NeuButton.dart';
 import 'package:kronos/core/widgets/NeuButtonCard.dart';
 import 'package:kronos/features/timer/domain/entities/timer_config.dart';
 import 'package:kronos/features/timer/presentation/controller/timer_controller.dart';
+import 'package:kronos/features/timer/presentation/widgets/bomb_explosion.dart';
 
 import '../../../../core/theme/silk_theme.dart';
 
@@ -18,6 +20,10 @@ class TimerPage extends StatefulWidget {
 
 class _TimerPageState extends State<TimerPage> {
   late TimerController _controller;
+  final GlobalKey<BombExplosionState> _bombKey = GlobalKey();
+
+  /// Evita disparar la animación más de una vez por cuenta.
+  bool _bombPlayed = false;
 
   @override
   void initState() {
@@ -27,19 +33,29 @@ class _TimerPageState extends State<TimerPage> {
       minutes: widget.minutos.toInt(),
       seconds: widget.segundos.toInt(),
     ));
+    _controller.addListener(_onTimerChanged);
+  }
+
+  /// Dispara la animación una sola vez al llegar a 0 y la reinicia al resetear.
+  void _onTimerChanged() {
+    if (_controller.isFinished && !_bombPlayed) {
+      _bombPlayed = true;
+      _bombKey.currentState?.play();
+    } else if (!_controller.isFinished && _bombPlayed) {
+      _bombPlayed = false;
+      _bombKey.currentState?.reset();
+    }
   }
 
   @override
   void dispose() {
+    _controller.removeListener(_onTimerChanged);
     _controller.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    double screenWidth = MediaQuery.of(context).size.width;
-    double screenHeight = MediaQuery.of(context).size.height;
-
     return Scaffold(
       appBar: AppBar(
         title: Text('Timer'),
@@ -52,11 +68,11 @@ class _TimerPageState extends State<TimerPage> {
         ),
         iconTheme: IconThemeData(color: context.silk.primary),
       ),
-      body: Center(
-          child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+      body: Stack(
         children: [
-          ListenableBuilder(
+          // La tarjeta ocupa todo el espacio disponible del body.
+          Positioned.fill(
+            child: ListenableBuilder(
               listenable: _controller,
               builder: (context, child) {
                 int displayMinutes = _controller.remainingSeconds ~/ 60;
@@ -65,45 +81,47 @@ class _TimerPageState extends State<TimerPage> {
                     _getColorForTime(displayMinutes, displaySeconds);
 
                 return NeuButtonCard(
-                  width: screenWidth * 0.9,
-                  height: screenHeight * 0.6,
+                  width: double.infinity,
+                  height: double.infinity,
                   onTap: () => _controller.resetTimer(),
-                  child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(displayMinutes.toString().padLeft(2, '0'),
-                            style: Theme.of(context).textTheme.headlineLarge
-                                ?.copyWith(
-                              fontSize: screenWidth * 0.2,
-                              fontWeight: FontWeight.bold,
-                              color: statusColor,
-                            )),
-                        const SizedBox(width: 24),
-                        Text(':',
-                            style: Theme.of(context).textTheme.headlineLarge
-                                ?.copyWith(
-                              fontSize: screenWidth * 0.2,
-                              fontWeight: FontWeight.bold,
-                              color: statusColor,
-                            )),
-                        const SizedBox(width: 24),
-                        Text(displaySeconds.toString().padLeft(2, '0'),
-                            style: Theme.of(context).textTheme.headlineLarge
-                                ?.copyWith(
-                              fontSize: screenWidth * 0.2,
-                              fontWeight: FontWeight.bold,
-                              color: statusColor,
-                            )),
-                      ]),
+                  child: LayoutBuilder(builder: (context, constraints) {
+                    // Tamaño proporcional al espacio disponible; si aún no
+                    // cabe, FittedBox lo reduce.
+                    final double fontSize = math.min(
+                        constraints.maxWidth * 0.26,
+                        constraints.maxHeight * 0.6);
+                    final TextStyle? style = Theme.of(context)
+                        .textTheme
+                        .headlineLarge
+                        ?.copyWith(
+                          fontSize: fontSize,
+                          fontWeight: FontWeight.bold,
+                          color: statusColor,
+                        );
+                    return FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(displayMinutes.toString().padLeft(2, '0'),
+                              style: style),
+                          SizedBox(width: fontSize * 0.2),
+                          Text(':', style: style),
+                          SizedBox(width: fontSize * 0.2),
+                          Text(displaySeconds.toString().padLeft(2, '0'),
+                              style: style),
+                        ],
+                      ),
+                    );
+                  }),
                 );
-              }),
-          const SizedBox(height: 64),
-          NeuButton(
-              label: 'Regresar',
-              icon: Icons.arrow_back,
-              onTap: () => Navigator.pop(context)),
+              },
+            ),
+          ),
+          // Bomba/explosión sobre el centro de la pantalla.
+          Positioned.fill(child: BombExplosion(key: _bombKey)),
         ],
-      )),
+      ),
     );
   }
 
