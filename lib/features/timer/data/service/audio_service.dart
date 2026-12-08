@@ -2,12 +2,12 @@ import 'package:flame_audio/flame_audio.dart';
 import 'package:flutter/foundation.dart';
 
 /// Estados de sonido: cada uno reemplaza al anterior, nunca suenan dos a la vez.
-enum AudioCue { none, beep, doubleBeep, tripleBeep }
+enum AudioCue { none, beep, doubleBeep, explosion }
 
 class AudioService {
   static const String beepSound = 'beep.wav';
   static const String doubleBeepSound = 'double_beep.wav';
-  static const String tripleBeepSound = 'triple_beep.wav';
+  static const String explosionSound = 'explosion.wav';
 
   /// Único reproductor compartido: garantiza que solo suene un sonido.
   AudioPlayer? _player;
@@ -25,7 +25,7 @@ class AudioService {
       await FlameAudio.audioCache.loadAll([
         beepSound,
         doubleBeepSound,
-        tripleBeepSound,
+        explosionSound,
       ]);
     } catch (e) {
       if (kDebugMode) {
@@ -44,9 +44,9 @@ class AudioService {
     return _playCue(AudioCue.doubleBeep, doubleBeepSound, 1.0);
   }
 
-  /// Triple bip (fin del contador).
-  Future<void> playTripleBeep() {
-    return _playCue(AudioCue.tripleBeep, tripleBeepSound, 1.0);
+  /// Explosión (fin del contador).
+  Future<void> playExplosion() {
+    return _playCue(AudioCue.explosion, explosionSound, 1.0);
   }
 
   /// Cambia al nuevo estado: detiene el sonido anterior y reproduce solo

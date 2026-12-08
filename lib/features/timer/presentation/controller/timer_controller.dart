@@ -13,6 +13,9 @@ class TimerController extends ChangeNotifier {
   late int remainingSeconds;
   Timer? _timer;
 
+  /// True cuando el contador llegó a 0 (la pantalla dispara la animación).
+  bool get isFinished => remainingSeconds == 0;
+
   TimerController({
     required this.config,
     AudioService? audioService,
@@ -74,9 +77,9 @@ class TimerController extends ChangeNotifier {
       _audioService.playBeep(1.0);
     }
 
-    // Triple bip al terminarse el tiempo
+    // Explosión al terminarse el tiempo
     if (seconds == 0) {
-      _audioService.playTripleBeep();
+      _audioService.playExplosion();
     }
   }
 

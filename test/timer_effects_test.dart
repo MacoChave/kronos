@@ -17,7 +17,7 @@ class FakeAudioService extends AudioService {
   Future<void> playDoubleBeep() async => calls.add('double');
 
   @override
-  Future<void> playTripleBeep() async => calls.add('triple');
+  Future<void> playExplosion() async => calls.add('explosion');
 
   @override
   void stop() => calls.add('stop');
@@ -112,7 +112,7 @@ void main() {
     at20.dispose();
   });
 
-  testWidgets('triple bip al terminarse el tiempo', (tester) async {
+  testWidgets('explosión al terminarse el tiempo', (tester) async {
     final audio = FakeAudioService();
     final vibration = FakeVibrationService();
     final controller = _controller(1, audio, vibration);
@@ -120,7 +120,23 @@ void main() {
     await tester.pump(const Duration(seconds: 1)); // 1 -> 0
 
     expect(controller.remainingSeconds, 0);
-    expect(audio.calls.last, 'triple');
+    expect(audio.calls.last, 'explosion');
+    expect(audio.calls, isNot(contains('triple')));
+    controller.dispose();
+  });
+
+  testWidgets('isFinished es true al llegar a 0 y resetTimer lo apaga',
+      (tester) async {
+    final audio = FakeAudioService();
+    final vibration = FakeVibrationService();
+    final controller = _controller(1, audio, vibration);
+    expect(controller.isFinished, isFalse);
+
+    await tester.pump(const Duration(seconds: 1)); // 1 -> 0
+    expect(controller.isFinished, isTrue);
+
+    controller.resetTimer();
+    expect(controller.isFinished, isFalse);
     controller.dispose();
   });
 
